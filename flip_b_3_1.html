@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef1f6;color:#213049;font-family:system-ui,-apple-system,sans-serif}
+main{max-width:530px;margin:auto;padding:20px 14px}
+header{text-align:center}
+h1{font-size:29px;letter-spacing:-1px;margin:7px 0}
+.sub{font-size:14px;color:#69768b;margin:6px 0 20px}
+.logo{display:flex;justify-content:center;gap:6px}
+.logo i{width:21px;height:21px;border-radius:6px;background:#eb4048;transform:rotate(-12deg)}
+.logo i+i{background:#316fe0;transform:rotate(12deg)}
+.panel{background:white;padding:18px;border-radius:24px;border:1px solid #dfe5ed;box-shadow:0 8px 30px #2339580c}
+.stats{display:flex;justify-content:space-between;align-items:center;margin:0 0 15px}
+.stat{display:flex;align-items:center;gap:7px;font-size:13px;color:#69768b}
+.stat b{font-size:21px;color:#20304a;font-variant-numeric:tabular-nums}
+.dot{width:12px;height:12px;border-radius:50%;background:#e83945;display:inline-block}
+.progress{height:5px;border-radius:8px;background:#dce7fa;overflow:hidden;margin-bottom:17px}
+#bar{height:100%;background:#eb4149;width:100%;transition:width .3s}
+.layout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(65px,.84fr);gap:8px}
+button{border:0;font:inherit;cursor:pointer;touch-action:manipulation;transition:background .2s,box-shadow .2s,transform .15s;color:inherit}
+button:active:not(:disabled){transform:scale(.95)}
+button:focus-visible{outline:3px solid #efac2d;outline-offset:3px}
+button:disabled{cursor:default}
+.turn{border-radius:12px;background:#edf1f7;color:#435976;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(10px,2.7vw,13px);font-weight:600;gap:3px;padding:8px 1px}
+.turn:hover:not(:disabled){background:#dce7f7;color:#19478c}
+.turn svg{width:30px;height:28px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.turn.active{background:#dce7f7;color:#19478c}
+.turn.suggest{background:#ffe39d;color:#775000;box-shadow:0 0 0 2px #ecab26}
+.corner{display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:#8c9bb0}
+#board{grid-column:1/4;grid-row:2/5;position:relative;aspect-ratio:1;background:#e9edf4;border-radius:15px;isolation:isolate}
+.square{position:absolute;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:clamp(20px,6vw,35px);font-weight:650;color:#ffffffde;box-shadow:inset 0 2px 1px #ffffff55,inset 0 -5px 0 #00000017,inset 0 0 0 1px #0000000b;user-select:none}
+.red{background:linear-gradient(145deg,#fc5b5d,#dc253c)}
+.blue{background:linear-gradient(145deg,#4a91f5,#1b50c6)}
+.square.lit{outline:3px solid #ffb925;outline-offset:1px}
+.square.hovered{outline:2px solid #819ec9;outline-offset:1px}
+.strip-space{position:absolute;perspective:950px;z-index:10;pointer-events:none}
+.strip{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 50%;will-change:transform}
+.side{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform-style:preserve-3d}
+.side .square{box-shadow:inset 0 2px 1px #ffffff50,inset 0 -5px 0 #00000017,0 5px 12px #14254320}
+#message{display:flex;align-items:center;justify-content:center;min-height:57px;padding:6px;margin:10px 0 7px;font-size:14px;line-height:1.4;text-align:center;color:#526681;border-radius:12px}
+#message.win{background:#e0f7ec;color:#087650;font-weight:650}
+#message.tip{background:#fff4d9;color:#805400}
+.actions{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px}
+.actions button{border-radius:12px;padding:14px 3px;font-size:clamp(12px,3vw,15px);font-weight:600;background:#edf1f7}
+.actions button:hover{background:#dce5f1}
+#shuffle{background:#203758;color:white}
+#shuffle:hover{background:#314e79}
+#hint{background:#fff0cb;color:#805710}
+#hint:hover{background:#ffe6a2}
+.options{display:flex;align-items:center;justify-content:space-between;margin-top:17px;padding-top:15px;border-top:1px solid #e7ebf1;font-size:13px;color:#5e7089}
+label{display:flex;gap:8px;align-items:center;cursor:pointer}
+input{accent-color:#285baf;width:17px;height:17px;margin:0}
+select{background:#edf1f7;color:#304866;padding:7px;border:0;border-radius:8px;font:inherit;max-width:145px}
+footer{font-size:13px;line-height:1.6;color:#627089;padding:17px 7px 6px}
+footer strong{color:#35445c}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.rule{background:white;border:1px solid #dfe5ed;border-radius:14px;padding:12px;text-align:center;font-size:12px}
+.rule svg{display:block;width:100%;height:65px;margin-bottom:6px}
+@media(max-width:380px){main{padding:14px 8px}.panel{padding:12px}.stats{gap:4px}.stat{font-size:11px;gap:4px}.stat b{font-size:17px}.layout{gap:6px}.square{border-radius:9px}.turn{font-size:10px}.options{font-size:11px}.rule{padding:8px}.rules{gap:7px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo"><i></i><i></i></div>
+<h1>Перевёртыши 3×3</h1>
+<div class="sub">Поворот целой полоски на 180°</div>
+</header>
+<div class="panel">
+<div class="stats">
+<div class="stat">Ходов <b id="moves">0</b></div>
+<div class="stat"><span class="dot"></span> Красных <b id="count">9 / 9</b></div>
+<div class="stat">Побед <b id="wins">0</b></div>
+</div>
+<div class="progress"><div id="bar"></div></div>
+<div class="layout" id="layout">
+<div id="board" aria-label="Игровое поле три на три"></div>
+</div>
+<div id="message" role="status" aria-live="polite">Нажми «Запутать», чтобы начать игру.</div>
+<div class="actions">
+<button id="reset">Сброс</button>
+<button id="shuffle">Запутать</button>
+<button id="hint">Подсказка</button>
+</div>
+<div class="options">
+<label><input id="numbers" type="checkbox" checked> Номера квадратов</label>
+<select id="level" aria-label="Сложность">
+<option value="3">Лёгкая · 3 хода</option>
+<option value="5" selected>Средняя · 5 ходов</option>
+<option value="7">Сложная · 7 ходов</option>
+</select>
+</div>
+</div>
+<footer>
+<strong>Как вращаются полоски</strong>
+<div class="rules">
+<div class="rule">
+<svg viewBox="0 0 150 68">
+<g fill="#e8444e">
+<rect x="15" y="18" width="37" height="34" rx="5"/>
+<rect x="56" y="18" width="37" height="34" rx="5"/>
+<rect x="97" y="18" width="37" height="34" rx="5"/>
+</g>
+<path d="M75 1V67" stroke="#263c5b" stroke-width="2" stroke-dasharray="4 3"/>
+<path d="M30 13 Q75 -9 120 13 M111 13 L120 13 117 5" stroke="#263c5b" stroke-width="2" fill="none"/>
+<g fill="white" text-anchor="middle" font-size="16" font-weight="bold"><text x="33" y="41">1</text><text x="75" y="41">2</text><text x="115" y="41">3</text></g>
+</svg>
+<strong>Горизонтальная</strong><br>Вокруг вертикальной оси
+</div>
+<div class="rule">
+<svg viewBox="0 0 150 68">
+<g fill="#326dd9">
+<rect x="63" y="1" width="25" height="20" rx="4"/>
+<rect x="63" y="24" width="25" height="20" rx="4"/>
+<rect x="63" y="47" width="25" height="20" rx="4"/>
+</g>
+<path d="M25 34H125" stroke="#263c5b" stroke-width="2" stroke-dasharray="4 3"/>
+<path d="M97 5 Q125 34 97 63 M97 54 L97 63 106 60" stroke="#263c5b" stroke-width="2" fill="none"/>
+<g fill="white" text-anchor="middle" font-size="13" font-weight="bold"><text x="75" y="16">1</text><text x="75" y="39">2</text><text x="75" y="62">3</text></g>
+</svg>
+<strong>Вертикальная</strong><br>Вокруг горизонтальной оси
+</div>
+</div>
+При повороте крайние квадраты меняются местами, центральный остаётся на месте. Все три квадрата переворачиваются обратной стороной.
+<br><br>
+<strong>Цель игры</strong> — вернуть все девять квадратов красной стороной вверх. Порядок номеров значения не имеет.
+</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const board=$('board');
+const lines=[
+ [0,1,2],[3,4,5],[6,7,8],
+ [0,3,6],[1,4,7],[2,5,8]
+];
+const names=['верхнюю строку','среднюю строку','нижнюю строку','левый столбец','средний столбец','правый столбец'];
+function flipState(s,i){
+ const line=lines[i];
+ let result=s;
+ for(let j=0;j<3;j++){
+  const dest=line[j],src=line[2-j];
+  const bit=1^((s>>src)&1);
+  result=(result&~(1<<dest))|(bit<<dest);
+ }
+ return result;
+}
+const dist=new Map([[0,0]]);
+const toward=new Map();
+const states=[0];
+for(const s of states){
+ for(let i=0;i<6;i++){
+  const t=flipState(s,i);
+  if(!dist.has(t)){
+   dist.set(t,dist.get(s)+1);
+   toward.set(t,i);
+   states.push(t);
+  }
+ }
+}
+let state=0;
+let ids=[1,2,3,4,5,6,7,8,9];
+let moves=0,wins=0,busy=false,playing=false,optimal=0,last=-1;
+let hintIndex=-1;
+const buttons=[];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const icon=`<svg viewBox="0 0 32 28"><path d="M16 2V26" stroke-dasharray="3 3"/><path d="M7 7C-1 11 2 20 16 20S33 11 25 7C21 5 15 5 11 6"/><path d="M14 2L10 6L15 9"/></svg>`;
+function addButton(i){
+ const b=document.createElement('button');
+ b.className='turn';
+ b.innerHTML=icon+'<span>Вращать</span>';
+ b.title='Вращать '+names[i];
+ b.setAttribute('aria-label',b.title);
+ if(i<3){
+  b.style.gridColumn='4';
+  b.style.gridRow=String(i+2);
+ }else{
+  b.style.gridColumn=String(i-2);
+  b.style.gridRow='1';
+  b.querySelector('svg').style.transform='rotate(90deg)';
+ }
+ b.onclick=()=>manual(i);
+ b.onmouseenter=()=>hover(i,true);
+ b.onmouseleave=()=>hover(i,false);
+ b.onfocus=()=>hover(i,true);
+ b.onblur=()=>hover(i,false);
+ $('layout').appendChild(b);
+ buttons[i]=b;
+}
+for(let i=0;i<6;i++)addButton(i);
+const corner=document.createElement('div');
+corner.className='corner';
+corner.style.gridColumn='4';
+corner.style.gridRow='1';
+corner.textContent='3 × 3';
+$('layout').appendChild(corner);
+
+function square(blue,id){
+ const el=document.createElement('div');
+ el.className='square '+(blue?'blue':'red');
+ el.textContent=$('numbers').checked?id:'';
+ el.setAttribute('aria-label',`Квадрат ${id}, ${blue?'синий':'красный'}`);
+ return el;
+}
+function geometry(){
+ const w=board.clientWidth;
+ const g=w<240?5:8;
+ const size=(w-2*g)/3;
+ return {size,g,step:size+g};
+}
+function place(el,x,y,w,h){
+ Object.assign(el.style,{
+  left:x+'px',top:y+'px',width:w+'px',height:h+'px'
+ });
+}
+function render(){
+ board.replaceChildren();
+ const {size,step}=geometry();
+ for(let j=0;j<9;j++){
+  const el=square((state>>j)&1,ids[j]);
+  place(el,(j%3)*step,Math.floor(j/3)*step,size,size);
+  el.dataset.index=j;
+  if(hintIndex>=0&&lines[hintIndex].includes(j))el.classList.add('lit');
+  board.append(el);
+ }
+ update();
+}
+function update(){
+ const red=9-state.toString(2).split('1').length+1;
+ $('moves').textContent=moves;
+ $('wins').textContent=wins;
+ $('count').textContent=red+' / 9';
+ $('bar').style.width=red/9*100+'%';
+}
+function hover(i,on){
+ if(busy)return;
+ lines[i].forEach(j=>{
+  const el=board.querySelector(`[data-index="${j}"]`);
+  if(el)el.classList.toggle('hovered',on);
+ });
+}
+function clearHint(){
+ hintIndex=-1;
+ buttons.forEach(b=>b.classList.remove('suggest','active'));
+ board.querySelectorAll('.square').forEach(e=>e.classList.remove('lit','hovered'));
+}
+function message(t,style=''){
+ $('message').textContent=t;
+ $('message').className=style;
+}
+function lock(v){
+ busy=v;
+ [...buttons,$('shuffle'),$('reset'),$('hint'),$('numbers'),$('level')].forEach(b=>b.disabled=v);
+}
+async function rotate(i,fast=false){
+ const horizontal=i<3;
+ const line=lines[i];
+ const next=flipState(state,i);
+ const newIds=ids.slice();
+ for(let j=0;j<3;j++)newIds[line[j]]=ids[line[2-j]];
+ const {size,step}=geometry();
+ const w=board.clientWidth;
+ const wrap=document.createElement('div');
+ wrap.className='strip-space';
+ place(wrap,horizontal?0:(i-3)*step,horizontal?i*step:0,horizontal?w:size,horizontal?size:w);
+ wrap.style.perspective=Math.max(850,w*3.5)+'px';
+ const strip=document.createElement('div');
+ strip.className='strip';
+ const front=document.createElement('div');
+ const back=document.createElement('div');
+ front.className='side';
+ back.className='side';
+ const axis=horizontal?'rotateY':'rotateX';
+ back.style.transform=axis+'(180deg) translateZ(1px)';
+ front.style.transform='translateZ(1px)';
+ for(let j=0;j<3;j++){
+  const k=line[j];
+  const a=square((state>>k)&1,ids[k]);
+  const b=square((next>>k)&1,newIds[k]);
+  const x=horizontal?j*step:0;
+  const y=horizontal?0:j*step;
+  place(a,x,y,size,size);
+  place(b,x,y,size,size);
+  front.append(a);
+  back.append(b);
+  board.querySelector(`[data-index="${k}"]`).style.visibility='hidden';
+ }
+ strip.append(front,back);
+ wrap.append(strip);
+ board.append(wrap);
+ buttons[i].classList.add('active');
+ const duration=reduced?0:fast?310:720;
+ if(duration&&strip.animate){
+  const animation=strip.animate([
+   {transform:axis+'(0deg)'},
+   {transform:axis+'(180deg)'}
+  ],{
+   duration,easing:'cubic-bezier(.38,.04,.22,1)',fill:'forwards'
+  });
+  await animation.finished.catch(()=>{});
+ }else if(duration){
+  strip.style.transition=`transform ${duration}ms ease-in-out`;
+  void strip.offsetWidth;
+  strip.style.transform=axis+'(180deg)';
+  await new Promise(r=>setTimeout(r,duration));
+ }
+ state=next;
+ ids=newIds;
+ buttons[i].classList.remove('active');
+ render();
+}
+async function manual(i){
+ if(busy)return;
+ lock(true);
+ clearHint();
+ moves++;
+ message('Поворачиваем '+names[i]+'…');
+ await rotate(i);
+ if(state===0){
+  const perfect=playing&&moves===optimal;
+  if(playing)wins++;
+  playing=false;
+  update();
+  message(perfect?'Отлично! Головоломка решена за минимум ходов!':'Готово! Все квадраты красные!','win');
+ }else{
+  message('Собери красную сторону.');
+ }
+ lock(false);
+}
+function reset(){
+ clearHint();
+ state=0;
+ ids=[1,2,3,4,5,6,7,8,9];
+ moves=0;
+ playing=false;
+ optimal=0;
+ render();
+}
+$('reset').onclick=()=>{
+ if(busy)return;
+ reset();
+ message('Исходное положение. Нажми «Запутать».');
+};
+$('shuffle').onclick=async()=>{
+ if(busy)return;
+ lock(true);
+ const level=Number($('level').value);
+ let options=states.filter(s=>dist.get(s)===level&&s!==last&&s!==state&&s!==511);
+ if(!options.length)options=states.filter(s=>dist.get(s)===level);
+ const target=options[Math.floor(Math.random()*options.length)];
+ last=target;
+ reset();
+ message('Запутываем головоломку…');
+ const path=[];
+ let s=target;
+ while(s!==0){
+  const i=toward.get(s);
+  path.push(i);
+  s=flipState(s,i);
+ }
+ path.reverse();
+ for(const i of path)await rotate(i,true);
+ moves=0;
+ optimal=level;
+ playing=true;
+ update();
+ message('Твой ход! Минимальное решение — '+level+' '+(level===3?'хода.':'ходов.'));
+ lock(false);
+};
+$('hint').onclick=()=>{
+ if(busy)return;
+ clearHint();
+ if(state===0){
+  message('Все квадраты уже красные. Нажми «Запутать».');
+  return;
+ }
+ const i=toward.get(state);
+ hintIndex=i;
+ buttons[i].classList.add('suggest');
+ render();
+ message('Поверни '+names[i]+'. Осталось ходов до цели — '+dist.get(state)+'.','tip');
+};
+$('numbers').onchange=()=>{if(!busy)render()};
+$('level').onchange=()=>{
+ message('Нажми «Запутать», чтобы начать новый уровень.');
+};
+window.addEventListener('resize',()=>{if(!busy)render()});
+render();
+</script>
+</body>
+</html>
