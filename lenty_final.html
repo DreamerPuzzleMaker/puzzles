@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ленты — авторская головоломка</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--page,#F5F1EA);color:#26323b;font:16px/1.45 system-ui,-apple-system,sans-serif;transition:background .2s}
+main{max-width:1160px;margin:auto;padding:22px 20px 24px}
+header{margin-bottom:18px}
+.author{font-size:clamp(13px,2.3vw,19px);font-weight:400;color:#697570;text-align:center;white-space:nowrap;line-height:1.25;margin:10px 0 12px;letter-spacing:0}
+h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.8px;margin:0 0 4px;text-align:center;color:#193932}
+p{margin:0}
+.sub{color:#68766f;font-size:14px;text-align:center;margin:0 0 16px}
+.modebar{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;justify-content:center;margin:0 0 18px}
+.mode-group{display:grid;gap:5px}
+.mode-label{font-size:12px;color:#748188}
+.mode-buttons{display:flex;gap:7px}
+button{font:inherit;font-weight:650;font-size:13px;border:1px solid #d5dfdf;border-radius:9px;padding:10px 12px;background:#fff;color:#32444c;cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){background:var(--hover,#f3f5f4);border-color:var(--border,#a0b5b5)}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible{outline:3px solid var(--focus,#79c9d8);outline-offset:2px}
+.mode-button[aria-pressed="true"]{background:var(--accent,#80513C);border-color:var(--accent,#80513C);color:#fff}
+.game[hidden]{display:none}
+.game-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px}
+.game-heading h2{font-size:20px;margin:0 0 2px}
+.game-heading p{font-size:13px;color:#65747a}
+.counter{border:1px solid #dce4e3;background:#fff;padding:8px 13px;border-radius:12px;min-width:74px;text-align:center;box-shadow:0 3px 12px #2438380a}
+.counter strong{display:block;font-size:25px;line-height:1.05}
+.counter span{font-size:11px;color:#748188}
+.boards{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.panel{background:#fff;border:1px solid #dce4e3;border-radius:18px;padding:20px;box-shadow:0 7px 24px #2438380a;min-width:0}
+.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.panel h3{font-size:16px;margin:0}
+.small{font-size:12px;color:#748188;text-align:right}
+.panel-sub{font-size:12px;color:#748188;margin-bottom:13px;min-height:18px}
+.boardwrap{max-width:430px;margin:0 auto}
+.controlsgrid{display:grid;grid-template-columns:clamp(29px,8vw,44px) repeat(var(--n),minmax(0,1fr)) clamp(29px,8vw,44px);grid-template-rows:38px repeat(var(--n),auto) 38px;gap:5px;align-items:stretch}
+.board{grid-column:2 / span var(--n);grid-row:2 / span var(--n);aspect-ratio:1;position:relative;overflow:hidden;border:1px solid #b7c6c9;border-radius:13px;background:#e9eff0;box-shadow:inset 0 0 10px #30464c20;isolation:isolate}
+.board canvas,.backboard canvas{display:block;width:100%;height:100%}
+.arrow{border:1px solid #c8d5d7;background:#f6f9f9;color:#3e535a;border-radius:8px;font-size:22px;line-height:1;min-width:0;padding:0;display:grid;place-items:center;transition:background .15s,transform .15s}
+.arrow:hover:not(:disabled){background:var(--hover,#f3f5f4)}
+.arrow:active:not(:disabled){transform:scale(.92)}
+.arrow.hint{outline:2px solid #e6a390;outline-offset:1px;background:#f8d9ce;color:#8d3f32}
+.backwrap{max-width:330px;margin:42px auto 38px}
+.backboard{aspect-ratio:1;border:1px solid #b7c6c9;border-radius:13px;overflow:hidden;background:#e9eff0;box-shadow:inset 0 0 10px #30464c20}
+.legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12px;color:#748188;margin-top:12px;text-align:center}
+.swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.beltkey{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 0;font-size:12px;color:#65747a;text-align:center}
+.beltkey svg{flex:none}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.actions button.primary{background:var(--accent,#80513C);border-color:var(--accent,#80513C);color:#fff}
+.actions button.primary:hover:not(:disabled){background:var(--accent-dark,#65402E)}
+.status{margin-top:14px;border-top:1px solid #e3e9e8;padding-top:12px;color:#637178;font-size:14px;min-height:44px}
+.status.win{color:#167652;font-weight:700}
+.info{margin-top:12px;background:var(--info,#EFE7DC);border-radius:12px;padding:13px 16px;font-size:13px;color:#53656b}
+.pulse{animation:pulse .65s ease-in-out 3}
+@keyframes pulse{50%{box-shadow:0 0 0 4px #5dbb9d88,0 0 22px #5dbb9d66}}
+footer{margin:20px auto 0;text-align:center}
+.store-link{display:inline-block;width:min(100%,400px);line-height:0;border-radius:5px}
+.store-link img{display:block;width:100%;height:auto}
+.store-link:focus-visible{outline:3px solid var(--focus,#79c9d8);outline-offset:4px}
+@media(max-width:680px){
+ main{padding:16px 10px 20px}
+ .boards{grid-template-columns:1fr;gap:12px}
+ .panel{padding:13px}
+ .boardwrap{max-width:400px}
+ .backwrap{max-width:280px;margin:12px auto}
+ .controlsgrid{grid-template-columns:clamp(28px,8vw,38px) repeat(var(--n),minmax(0,1fr)) clamp(28px,8vw,38px);grid-template-rows:34px repeat(var(--n),auto) 34px;gap:4px}
+ .arrow{font-size:19px}
+ .actions{gap:6px}
+ .actions button{flex:1 1 40%;padding:9px 7px}
+ .modebar{gap:10px 12px}
+ .mode-button{font-size:12px;padding:8px 10px}
+ .game-heading h2{font-size:18px}
+ .counter{min-width:64px;padding:7px 10px}
+ .counter strong{font-size:22px}
+}
+@media(max-width:390px){.author{font-size:11px}.small{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="author">Авторская головоломка Андрея Устюжанина</div><h1>Ленты</h1><p class="sub">Соберите обе стороны квадрата, перемещая замкнутые ряды и столбцы.</p></header>
+<nav class="modebar" aria-label="Выбор варианта игры">
+  <div class="mode-group"><span class="mode-label">Размерность</span><div class="mode-buttons"><button class="mode-button" type="button" data-size="3" aria-pressed="true">3×3</button><button class="mode-button" type="button" data-size="4" aria-pressed="false">4×4</button></div></div>
+  <div class="mode-group"><span class="mode-label">Оформление</span><div class="mode-buttons"><button class="mode-button" type="button" data-style="colors" aria-pressed="true">Два цвета</button><button class="mode-button" type="button" data-style="symbols" aria-pressed="false">Числа и буквы</button></div></div>
+</nav>
+<div id="games">
+<section class="game" id="game-3-colors" data-key="3-colors" data-n="3" data-kind="colors" hidden>
+  <div class="game-heading"><div><h2>3×3 · Два цвета</h2><p>Шесть замкнутых лент. Две стороны. Один собранный квадрат.</p></div><div class="counter"><strong data-role="count">0</strong><span>ходов</span></div></div>
+  <div class="boards">
+    <section class="panel">
+      <div class="panel-heading"><h3>Лицевая сторона</h3><span class="small">Янтарная сторона</span></div>
+      <p class="panel-sub">Стрелки сдвигают выбранную ленту на одну клетку.</p>
+      <div class="boardwrap"><div class="controlsgrid" data-role="controls"><div class="board" data-role="frontBox"><canvas data-role="front" width="600" height="600" aria-label="Лицевая сторона, 9 клеток"></canvas></div></div></div>
+      <div class="legend"><span><i class="swatch" style="background:#d68a32"></i>Цвет лицевой стороны</span></div>
+    </section>
+    <section class="panel">
+      <div class="panel-heading"><h3>Обратная сторона</h3><span class="small">Бирюзовая сторона</span></div>
+      <p class="panel-sub">Клетки расположены точно под лицевыми.</p>
+      <div class="backwrap"><div class="backboard" data-role="backBox"><canvas data-role="back" width="600" height="600" aria-label="Обратная сторона, 9 клеток"></canvas></div></div>
+      <div class="legend"><span><i class="swatch" style="background:#248e99"></i>Цвет обратной стороны</span></div>
+    </section>
+  </div>
+  <div class="beltkey"><svg width="76" height="28" viewBox="0 0 76 28" aria-hidden="true"><rect x="3" y="3" width="70" height="22" rx="11" fill="none" stroke="#8b9b9f" stroke-width="1.5"/><path d="M55 3H19l5-3m-5 3 5 3M21 25h36l-5-3m5 3-5 3" fill="none" stroke="#53676d" stroke-width="1.4"/><path d="M13 8h10m3 0h10m3 0h10m3 0h10" stroke="#d68a32" stroke-width="3"/><path d="M13 20h10m3 0h10m3 0h10m3 0h10" stroke="#248e99" stroke-width="3"/></svg><span>Клетки движутся по замкнутой ленте: на обратной стороне — в противоположном направлении.</span></div>
+  <div class="actions"><button class="primary" data-action="scramble">Запутать</button><button data-action="undo">Отменить ход</button><button data-action="hint">Подсказка</button><button data-action="reset">Сброс</button></div>
+  <div class="status" data-role="status" role="status" aria-live="polite">Нажмите «Запутать», чтобы начать игру.</div>
+  <p class="info">Верните все янтарные клетки на лицевую сторону, а бирюзовые — на обратную. Каждая стрелка перемещает сразу 6 клеток по кольцу.</p>
+</section><section class="game" id="game-3-symbols" data-key="3-symbols" data-n="3" data-kind="symbols" hidden>
+  <div class="game-heading"><div><h2>3×3 · Числа и буквы</h2><p>Шесть замкнутых лент. Расположите числа и буквы по порядку.</p></div><div class="counter"><strong data-role="count">0</strong><span>ходов</span></div></div>
+  <div class="boards">
+    <section class="panel">
+      <div class="panel-heading"><h3>Лицевая сторона</h3><span class="small">Числа 1–9</span></div>
+      <p class="panel-sub">Стрелки сдвигают выбранную ленту на одну клетку.</p>
+      <div class="boardwrap"><div class="controlsgrid" data-role="controls"><div class="board" data-role="frontBox"><canvas data-role="front" width="600" height="600" aria-label="Лицевая сторона, 9 клеток"></canvas></div></div></div>
+      <div class="legend"><span><i class="swatch" style="background:#da6259"></i>Числа 1–9 · точки у 6 и 9</span></div>
+    </section>
+    <section class="panel">
+      <div class="panel-heading"><h3>Обратная сторона</h3><span class="small">Буквы A–I</span></div>
+      <p class="panel-sub">Клетки расположены точно под лицевыми.</p>
+      <div class="backwrap"><div class="backboard" data-role="backBox"><canvas data-role="back" width="600" height="600" aria-label="Обратная сторона, 9 клеток"></canvas></div></div>
+      <div class="legend"><span><i class="swatch" style="background:#7561c4"></i>Буквы A–I</span></div>
+    </section>
+  </div>
+  <div class="beltkey"><svg width="76" height="28" viewBox="0 0 76 28" aria-hidden="true"><rect x="3" y="3" width="70" height="22" rx="11" fill="none" stroke="#8b9b9f" stroke-width="1.5"/><path d="M55 3H19l5-3m-5 3 5 3M21 25h36l-5-3m5 3-5 3" fill="none" stroke="#53676d" stroke-width="1.4"/><path d="M13 8h10m3 0h10m3 0h10m3 0h10" stroke="#da6259" stroke-width="3"/><path d="M13 20h10m3 0h10m3 0h10m3 0h10" stroke="#7561c4" stroke-width="3"/></svg><span>Клетки движутся по замкнутой ленте: на обратной стороне — в противоположном направлении.</span></div>
+  <div class="actions"><button class="primary" data-action="scramble">Запутать</button><button data-action="undo">Отменить ход</button><button data-action="hint">Подсказка</button><button data-action="reset">Сброс</button></div>
+  <div class="status" data-role="status" role="status" aria-live="polite">Нажмите «Запутать», чтобы начать игру.</div>
+  <p class="info">Расположите числа 1–9 на лицевой стороне, а буквы A–I на обратной — слева направо и сверху вниз. Каждая стрелка перемещает сразу 6 клеток по кольцу.</p>
+</section><section class="game" id="game-4-colors" data-key="4-colors" data-n="4" data-kind="colors" hidden>
+  <div class="game-heading"><div><h2>4×4 · Два цвета</h2><p>Восемь замкнутых лент. Две стороны. Один собранный квадрат.</p></div><div class="counter"><strong data-role="count">0</strong><span>ходов</span></div></div>
+  <div class="boards">
+    <section class="panel">
+      <div class="panel-heading"><h3>Лицевая сторона</h3><span class="small">Коралловая сторона</span></div>
+      <p class="panel-sub">Стрелки сдвигают выбранную ленту на одну клетку.</p>
+      <div class="boardwrap"><div class="controlsgrid" data-role="controls"><div class="board" data-role="frontBox"><canvas data-role="front" width="600" height="600" aria-label="Лицевая сторона, 16 клеток"></canvas></div></div></div>
+      <div class="legend"><span><i class="swatch" style="background:#da6259"></i>Цвет лицевой стороны</span></div>
+    </section>
+    <section class="panel">
+      <div class="panel-heading"><h3>Обратная сторона</h3><span class="small">Фиолетовая сторона</span></div>
+      <p class="panel-sub">Клетки расположены точно под лицевыми.</p>
+      <div class="backwrap"><div class="backboard" data-role="backBox"><canvas data-role="back" width="600" height="600" aria-label="Обратная сторона, 16 клеток"></canvas></div></div>
+      <div class="legend"><span><i class="swatch" style="background:#7561c4"></i>Цвет обратной стороны</span></div>
+    </section>
+  </div>
+  <div class="beltkey"><svg width="76" height="28" viewBox="0 0 76 28" aria-hidden="true"><rect x="3" y="3" width="70" height="22" rx="11" fill="none" stroke="#8b9b9f" stroke-width="1.5"/><path d="M55 3H19l5-3m-5 3 5 3M21 25h36l-5-3m5 3-5 3" fill="none" stroke="#53676d" stroke-width="1.4"/><path d="M13 8h10m3 0h10m3 0h10m3 0h10" stroke="#da6259" stroke-width="3"/><path d="M13 20h10m3 0h10m3 0h10m3 0h10" stroke="#7561c4" stroke-width="3"/></svg><span>Клетки движутся по замкнутой ленте: на обратной стороне — в противоположном направлении.</span></div>
+  <div class="actions"><button class="primary" data-action="scramble">Запутать</button><button data-action="undo">Отменить ход</button><button data-action="hint">Подсказка</button><button data-action="reset">Сброс</button></div>
+  <div class="status" data-role="status" role="status" aria-live="polite">Нажмите «Запутать», чтобы начать игру.</div>
+  <p class="info">Верните все коралловые клетки на лицевую сторону, а фиолетовые — на обратную. Каждая стрелка перемещает сразу 8 клеток по кольцу.</p>
+</section><section class="game" id="game-4-symbols" data-key="4-symbols" data-n="4" data-kind="symbols" hidden>
+  <div class="game-heading"><div><h2>4×4 · Числа и буквы</h2><p>Восемь замкнутых лент. Расположите числа и буквы по порядку.</p></div><div class="counter"><strong data-role="count">0</strong><span>ходов</span></div></div>
+  <div class="boards">
+    <section class="panel">
+      <div class="panel-heading"><h3>Лицевая сторона</h3><span class="small">Числа 1–16</span></div>
+      <p class="panel-sub">Стрелки сдвигают выбранную ленту на одну клетку.</p>
+      <div class="boardwrap"><div class="controlsgrid" data-role="controls"><div class="board" data-role="frontBox"><canvas data-role="front" width="600" height="600" aria-label="Лицевая сторона, 16 клеток"></canvas></div></div></div>
+      <div class="legend"><span><i class="swatch" style="background:#da6259"></i>Числа 1–16 · точки у 6 и 9</span></div>
+    </section>
+    <section class="panel">
+      <div class="panel-heading"><h3>Обратная сторона</h3><span class="small">Буквы A–P</span></div>
+      <p class="panel-sub">Клетки расположены точно под лицевыми.</p>
+      <div class="backwrap"><div class="backboard" data-role="backBox"><canvas data-role="back" width="600" height="600" aria-label="Обратная сторона, 16 клеток"></canvas></div></div>
+      <div class="legend"><span><i class="swatch" style="background:#7561c4"></i>Буквы A–P</span></div>
+    </section>
+  </div>
+  <div class="beltkey"><svg width="76" height="28" viewBox="0 0 76 28" aria-hidden="true"><rect x="3" y="3" width="70" height="22" rx="11" fill="none" stroke="#8b9b9f" stroke-width="1.5"/><path d="M55 3H19l5-3m-5 3 5 3M21 25h36l-5-3m5 3-5 3" fill="none" stroke="#53676d" stroke-width="1.4"/><path d="M13 8h10m3 0h10m3 0h10m3 0h10" stroke="#da6259" stroke-width="3"/><path d="M13 20h10m3 0h10m3 0h10m3 0h10" stroke="#7561c4" stroke-width="3"/></svg><span>Клетки движутся по замкнутой ленте: на обратной стороне — в противоположном направлении.</span></div>
+  <div class="actions"><button class="primary" data-action="scramble">Запутать</button><button data-action="undo">Отменить ход</button><button data-action="hint">Подсказка</button><button data-action="reset">Сброс</button></div>
+  <div class="status" data-role="status" role="status" aria-live="polite">Нажмите «Запутать», чтобы начать игру.</div>
+  <p class="info">Расположите числа 1–16 на лицевой стороне, а буквы A–P на обратной — слева направо и сверху вниз. Каждая стрелка перемещает сразу 8 клеток по кольцу.</p>
+</section>
+</div>
+<footer><a class="store-link" href="https://ozon.ru/s/puzzlemaker" target="_blank" rel="noopener noreferrer" aria-label="PuzzleMaker — магазин авторских головоломок на Ozon"><img src="data:image/webp;base64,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" alt="PuzzleMaker — Магазин авторских головоломок на OZON" width="479" height="82"></a></footer>
+</main>
+<script>
+'use strict';
+const CONFIG={"3-colors":{"n":3,"kind":"colors","scramble":14,"minMixed":3,"page":"#efece4","accent":"#155343","accentdark":"#0f4537","hover":"#f7f8f3","border":"#d9ded5","focus":"#9fc4ad","info":"#e5e9df","palette":[{"top":"#f5c16d","bottom":"#d68a32","edge":"#9c5b25","glint":"#ffe0a5","ink":"#552e13"},{"top":"#58c6c7","bottom":"#248e99","edge":"#145b65","glint":"#9ce7e3","ink":"#073e45"}]},"3-symbols":{"n":3,"kind":"symbols","scramble":14,"minMixed":3,"page":"#efece4","accent":"#155343","accentdark":"#0f4537","hover":"#f7f8f3","border":"#d9ded5","focus":"#9fc4ad","info":"#e5e9df","palette":[{"top":"#ffad9e","bottom":"#da6259","edge":"#a43e39","glint":"#ffe1d8","ink":"#55231f"},{"top":"#b9a6ff","bottom":"#7561c4","edge":"#4b3b91","glint":"#e2d8ff","ink":"#28204f"}]},"4-colors":{"n":4,"kind":"colors","scramble":20,"minMixed":5,"page":"#efece4","accent":"#155343","accentdark":"#0f4537","hover":"#f7f8f3","border":"#d9ded5","focus":"#9fc4ad","info":"#e5e9df","palette":[{"top":"#ffad9e","bottom":"#da6259","edge":"#a43e39","glint":"#ffe1d8","ink":"#55231f"},{"top":"#b9a6ff","bottom":"#7561c4","edge":"#4b3b91","glint":"#e2d8ff","ink":"#28204f"}]},"4-symbols":{"n":4,"kind":"symbols","scramble":20,"minMixed":5,"page":"#efece4","accent":"#155343","accentdark":"#0f4537","hover":"#f7f8f3","border":"#d9ded5","focus":"#9fc4ad","info":"#e5e9df","palette":[{"top":"#ffad9e","bottom":"#da6259","edge":"#a43e39","glint":"#ffe1d8","ink":"#55231f"},{"top":"#b9a6ff","bottom":"#7561c4","edge":"#4b3b91","glint":"#e2d8ff","ink":"#28204f"}]}};
+const modeButtons=Array.from(document.querySelectorAll('.mode-button'));
+let activeKey='3-colors';
+const games=new Map();
+function equalMove(a,b){return !!a&&!!b&&a.axis===b.axis&&a.lane===b.lane&&a.d===b.d;}
+function inverse(m){return {...m,d:-m.d};}
+function roundedRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+class Game{
+  constructor(el,cfg){
+    this.el=el;this.cfg=cfg;this.N=cfg.n;this.S=600/this.N;
+    this.canvases=[el.querySelector('[data-role="front"]'),el.querySelector('[data-role="back"]')];
+    this.ctxs=this.canvases.map(c=>c.getContext('2d'));
+    this.controls=el.querySelector('[data-role="controls"]');this.status=el.querySelector('[data-role="status"]');this.count=el.querySelector('[data-role="count"]');
+    this.buttons=Object.fromEntries(Array.from(el.querySelectorAll('[data-action]')).map(b=>[b.dataset.action,b]));
+    this.boxes=[el.querySelector('[data-role="frontBox"]'),el.querySelector('[data-role="backBox"]')];
+    this.arrows=[];this.state=null;this.history=[];this.player=[];this.moves=0;this.busy=false;this.serial=0;
+    el.style.setProperty('--n',this.N);
+    this.buildArrows();this.bind();this.reset();
+  }
+  idx(axis,lane,k){return axis==='h'?lane*this.N+k:k*this.N+lane;}
+  initial(){const m=this.N*this.N;return this.cfg.kind==='colors'?[Array(m).fill(0),Array(m).fill(1)]:[Array.from({length:m},(_,i)=>i),Array.from({length:m},(_,i)=>m+i)];}
+  apply(st,m){const ns=st.map(a=>a.slice());for(let f=0;f<2;f++){const d=m.d*(f===0?1:-1);for(let k=0;k<this.N;k++){const dest=k+d;const source=this.idx(m.axis,m.lane,k);if(dest>=0&&dest<this.N)ns[f][this.idx(m.axis,m.lane,dest)]=st[f][source];else ns[1-f][source]=st[f][source];}}return ns;}
+  solved(st=this.state){if(this.cfg.kind==='colors')return st[0].every(c=>c===0)&&st[1].every(c=>c===1);const m=this.N*this.N;return st.every((side,f)=>side.every((c,i)=>c===f*m+i));}
+  record(m){if(equalMove(this.history.at(-1),inverse(m)))this.history.pop();else this.history.push(m);}
+  setStatus(text,win=false){this.status.textContent=text;this.status.classList.toggle('win',win);}
+  clearHint(){this.arrows.forEach(a=>a.classList.remove('hint'));}
+  update(){
+    this.count.textContent=this.moves;
+    this.arrows.forEach(a=>a.disabled=this.busy);
+    this.buttons.scramble.disabled=this.busy;
+    this.buttons.undo.disabled=this.busy||!this.player.length;
+    this.buttons.hint.disabled=this.busy||!this.history.length||this.solved();
+    this.buttons.reset.disabled=false;
+    if(activeKey===this.el.dataset.key)modeButtons.forEach(b=>b.disabled=this.busy);
+  }
+  tile(ctx,x,y,value,sx=1,sy=1,alpha=1){
+    const m=this.N*this.N;const side=this.cfg.kind==='colors'?value:Math.floor(value/m);const p=this.cfg.palette[side];
+    ctx.save();ctx.globalAlpha=alpha;ctx.translate(x+this.S/2,y+this.S/2);ctx.scale(sx,sy);
+    const pad=this.N===3?7:5,a=-this.S/2+pad,b=-this.S/2+pad,w=this.S-2*pad,h=this.S-2*pad,r=this.N===3?16:12;
+    roundedRect(ctx,a,b,w,h,r);const g=ctx.createLinearGradient(0,b,0,b+h);g.addColorStop(0,p.top);g.addColorStop(1,p.bottom);ctx.fillStyle=g;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=p.edge;ctx.stroke();
+    roundedRect(ctx,a+6,b+6,w-12,h-12,r-5);ctx.strokeStyle=p.glint;ctx.globalAlpha=alpha*.36;ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=alpha;
+    if(this.cfg.kind==='symbols'){
+      const isNumber=value<m;const number=isNumber?value+1:null;const mark=isNumber?String(number):String.fromCharCode(65+value-m);
+      ctx.fillStyle=p.ink;ctx.font=`bold ${this.N===3?76:58}px system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(mark,0,2);
+      if(isNumber&&(number===6||number===9)){ctx.beginPath();ctx.arc(0,this.N===3?32:26,this.N===3?5:4.2,0,Math.PI*2);ctx.fill();}
+    }
+    ctx.restore();
+  }
+  render(st=this.state,m=null,t=0){
+    const N=this.N,S=this.S;
+    for(let f=0;f<2;f++){
+      const ctx=this.ctxs[f];ctx.clearRect(0,0,600,600);ctx.fillStyle='#e8eff0';ctx.fillRect(0,0,600,600);
+      for(let k=0;k<N*N;k++){const x=k%N,y=Math.floor(k/N);if(m&&(m.axis==='h'?y===m.lane:x===m.lane))continue;this.tile(ctx,x*S,y*S,st[f][k]);}
+      if(!m)continue;
+      const d=m.d*(f===0?1:-1),h=m.axis==='h',lane=m.lane;
+      ctx.save();ctx.beginPath();ctx.rect(h?0:lane*S,h?lane*S:0,h?600:S,h?S:600);ctx.clip();ctx.fillStyle='#cbd8db';ctx.fillRect(h?0:lane*S,h?lane*S:0,h?600:S,h?S:600);
+      const drawAt=(pos,value,scale=1)=>this.tile(ctx,h?pos*S:lane*S,h?lane*S:pos*S,value,h?scale:1,h?1:scale);
+      for(let k=0;k<N;k++){const pos=k+d*t;const outgoing=k===(d===1?N-1:0);drawAt(pos,st[f][this.idx(m.axis,lane,k)],outgoing?1-.48*t:1);}
+      const edge=d===1?0:N-1;drawAt(edge-d+d*t,st[1-f][this.idx(m.axis,lane,edge)],.52+.48*t);ctx.restore();
+    }
+  }
+  label(m){return `${m.axis==='h'?'Ряд':'Столбец'} ${m.lane+1} ${m.axis==='h'?(m.d<0?'←':'→'):(m.d<0?'↑':'↓')}`;}
+  animate(m,ms=340,token=this.serial){
+    const before=this.state;return new Promise(resolve=>{let start;const frame=now=>{if(token!==this.serial){resolve(false);return;}if(start===undefined)start=now;const raw=Math.min(1,(now-start)/ms),t=raw<.5?2*raw*raw:1-Math.pow(-2*raw+2,2)/2;this.render(before,m,t);if(raw<1)requestAnimationFrame(frame);else{this.state=this.apply(before,m);this.render();resolve(true);}};requestAnimationFrame(frame);});
+  }
+  winCheck(){
+    if(this.solved()){this.setStatus(`Головоломка собрана! Ходов: ${this.moves}.`,true);this.boxes.forEach(box=>{box.classList.remove('pulse');void box.offsetWidth;box.classList.add('pulse');});}
+    else this.setStatus(this.cfg.kind==='colors'?'Верните обе стороны к одноцветному состоянию.':'Восстановите порядок чисел и букв на обеих сторонах.');
+  }
+  async play(m){
+    if(this.busy)return;this.clearHint();this.busy=true;this.update();this.setStatus(this.label(m)+' — движение ленты…');const token=this.serial;
+    if(!await this.animate(m,340,token))return;this.record(m);this.player.push(m);this.moves++;this.busy=false;this.update();this.winCheck();
+  }
+  async undo(){
+    if(this.busy||!this.player.length)return;this.clearHint();const m=inverse(this.player.at(-1));this.busy=true;this.update();const token=this.serial;
+    if(!await this.animate(m,300,token))return;this.player.pop();this.record(m);this.moves=Math.max(0,this.moves-1);this.busy=false;this.update();this.winCheck();
+  }
+  reset(){
+    this.serial++;this.busy=false;this.state=this.initial();this.history=[];this.player=[];this.moves=0;this.clearHint();this.boxes.forEach(b=>b.classList.remove('pulse'));this.render();this.update();this.setStatus('Исходное положение. Нажмите «Запутать», чтобы начать.');
+  }
+  randomMoves(){
+    let list,st;do{list=[];st=this.initial();for(let i=0;i<this.cfg.scramble;i++){let m;do{m={axis:Math.random()<.5?'h':'v',lane:Math.floor(Math.random()*this.N),d:Math.random()<.5?-1:1};}while(list.length&&list.at(-1).axis===m.axis&&list.at(-1).lane===m.lane);list.push(m);st=this.apply(st,m);}}while(this.solved(st)||st[0].filter(c=>this.cfg.kind==='colors'?c===1:c>=this.N*this.N).length<this.cfg.minMixed);return list;
+  }
+  async scramble(){
+    if(this.busy)return;this.reset();this.busy=true;this.update();const token=this.serial,list=this.randomMoves();
+    for(let i=0;i<list.length;i++){this.setStatus(`Запутывание: ${i+1} из ${list.length}`);if(!await this.animate(list[i],105,token))return;this.record(list[i]);}
+    this.busy=false;this.update();this.setStatus(this.cfg.kind==='colors'?'Головоломка запутана. Соберите две одноцветные стороны!':'Головоломка запутана. Расставьте числа и буквы по порядку!');
+  }
+  hint(){
+    if(this.busy||!this.history.length||this.solved())return;this.clearHint();const m=inverse(this.history.at(-1));const a=this.arrows.find(b=>equalMove(b.move,m));if(a)a.classList.add('hint');this.setStatus('Подсказка: '+this.label(m)+'. Нажмите выделенную стрелку.');
+  }
+  addArrow(axis,lane,d,row,col){
+    const m={axis,lane,d},b=document.createElement('button');b.className='arrow';b.type='button';b.style.gridRow=row;b.style.gridColumn=col;b.textContent=axis==='h'?(d<0?'←':'→'):(d<0?'↑':'↓');b.title=this.label(m);b.setAttribute('aria-label',this.label(m));b.move=m;b.addEventListener('click',()=>this.play(m));this.controls.appendChild(b);this.arrows.push(b);
+  }
+  buildArrows(){for(let i=0;i<this.N;i++){this.addArrow('h',i,-1,i+2,1);this.addArrow('h',i,1,i+2,this.N+2);this.addArrow('v',i,-1,1,i+2);this.addArrow('v',i,1,this.N+2,i+2);}}
+  bind(){this.buttons.scramble.addEventListener('click',()=>this.scramble());this.buttons.undo.addEventListener('click',()=>this.undo());this.buttons.hint.addEventListener('click',()=>this.hint());this.buttons.reset.addEventListener('click',()=>this.reset());}
+}
+function activate(n,kind){
+  const key=`${n}-${kind}`;const current=games.get(activeKey);if(current&&current.busy)return;
+  activeKey=key;for(const [k,g] of games)g.el.hidden=k!==key;
+  const c=CONFIG[key];for(const [name,value] of Object.entries({page:c.page,accent:c.accent,'accent-dark':c.accentdark,hover:c.hover,border:c.border,focus:c.focus,info:c.info}))document.documentElement.style.setProperty('--'+name,value);
+  modeButtons.forEach(b=>{if(b.dataset.size)b.setAttribute('aria-pressed',String(b.dataset.size===String(n)));if(b.dataset.style)b.setAttribute('aria-pressed',String(b.dataset.style===kind));b.disabled=false;});
+  games.get(key).update();
+}
+for(const [key,cfg] of Object.entries(CONFIG))games.set(key,new Game(document.getElementById('game-'+key),cfg));
+modeButtons.forEach(b=>b.addEventListener('click',()=>{const current=games.get(activeKey);const c=CONFIG[activeKey];activate(b.dataset.size?Number(b.dataset.size):c.n,b.dataset.style||c.kind);}));
+activate(3,'colors');
+</script>
+</body>
+</html>
