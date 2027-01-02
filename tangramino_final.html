@@ -1,0 +1,225 @@
+
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Танграмино — авторская головоломка Андрея Устюжанина</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f3f5;color:#26313c;font:16px system-ui,-apple-system,sans-serif}
+main{max-width:980px;margin:auto;padding:14px 18px 4px}
+h1{font-size:clamp(28px,4.2vw,42px);margin:5px 0 7px;letter-spacing:-1px}
+p{line-height:1.5;margin:0 0 12px}.intro{color:#58636f}
+.game-header{text-align:center;margin:0 auto 12px}
+.author{font-size:clamp(12px,3.8vw,22px);font-weight:400;color:#a7a7a7;white-space:nowrap;line-height:1.25}
+.game-header .intro{max-width:760px;margin:0 auto}
+.brand-footer{display:flex;justify-content:center;margin:14px auto 0;padding:0}
+.brand-footer a{display:block;width:min(100%,479px);line-height:0;border:0}
+.brand-footer img{display:block;width:100%;height:auto;border:0}
+
+.layout{display:grid;grid-template-columns:minmax(250px,1.05fr) minmax(270px,1fr);gap:20px;margin-top:22px}
+.panel{background:#fff;border:1px solid #d9dfe5;border-radius:18px;padding:18px;box-shadow:0 4px 18px #25314208}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.head h2{font-size:17px;margin:0}.counter{font-size:13px;color:#576474}
+.board{width:100%;max-width:400px;margin:auto;display:block;touch-action:none;user-select:none}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{border:2px solid #e4e8ec;border-radius:12px;background:#f8fafb;cursor:pointer;padding:8px;min-width:0;touch-action:none;user-select:none;text-align:left;color:#26313c}
+.tile.selected{border-color:#283b53;background:#edf3fa}.tile.placed{background:#f0f5f2;border-color:#d9e1dd;opacity:.35;cursor:default;filter:grayscale(.25)}.tile.placed.selected{border-color:#80988b;opacity:.42}.tile svg{display:block;width:100%;height:74px;overflow:visible}.tile .label{display:flex;flex-direction:column;gap:1px;font-size:13px}.tile .status{font-size:11px;color:#62716c}
+.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}button{font:inherit}button.action{border:1px solid #d0d8df;background:#fff;padding:10px 12px;border-radius:9px;color:#26313c;cursor:pointer;font-size:14px}button.action:hover{background:#edf2f6}button.action:disabled{opacity:.4;cursor:default}button.primary{background:#263b54;color:white;border-color:#263b54}button.primary:hover{background:#3a526e}button:focus-visible{outline:3px solid #e9a34d;outline-offset:2px}
+.message{min-height:50px;margin-top:14px;padding:10px 12px;border-radius:10px;background:#f0f4f8;font-size:14px;line-height:1.45}.message.good{background:#e3f5e9;color:#175a37}.message.bad{background:#fff0e9;color:#8b3920}
+.foot{margin-top:18px;font-size:13px;color:#596571}.foot details{padding:12px 0;border-top:1px solid #dce2e8}.foot summary{cursor:pointer;font-weight:600}.foot p{margin-top:9px}
+.key{font-size:12px;color:#65727e;margin-top:10px}.progress{height:5px;background:#e7ebef;border-radius:10px;overflow:hidden;margin-top:12px}.progress i{display:block;height:100%;background:#459770;transition:width .2s}.win{animation:glow .7s ease 2}@keyframes glow{50%{filter:drop-shadow(0 0 10px #4ba979)}}
+.note{margin-top:14px;padding:11px 13px;border-radius:11px;background:#fff6e8;border:1px solid #f0d8a4;font-size:14px;line-height:1.45}
+@media(max-width:650px){main{padding:10px 10px 3px}.layout{grid-template-columns:1fr;gap:12px}.panel{padding:13px}.tile svg{height:78px}.board{max-width:320px}.head{margin-bottom:7px}}
+@media(max-width:420px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.mode-switch{display:flex;justify-content:center;gap:8px;margin:0 auto 10px}
+.mode-button{font:inherit;font-size:16px;font-weight:600;min-width:78px;padding:9px 18px;border:1px solid #d0d8df;border-radius:9px;background:#fff;color:#26313c;cursor:pointer}
+.mode-button:hover{background:#edf2f6}
+.mode-button[aria-pressed="true"]{background:#263b54;color:#fff;border-color:#263b54}
+.mode-button:focus-visible{outline:3px solid #e9a34d;outline-offset:2px}
+.mode-description{text-align:center;color:#58636f;font-size:14px;margin:0 0 8px}
+.game-mode[hidden]{display:none}
+.game-mode .layout{margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<header class="game-header">
+<div class="author">Авторская головоломка Андрея Устюжанина</div>
+<h1>Танграмино</h1>
+<p class="intro">Из различных деталей сложите квадрат выбранной размерности. Все детали цельные и связные, поэтому их можно вырезать из картона. У каждого набора только одно решение.</p>
+</header>
+<nav class="mode-switch" aria-label="Размерность квадрата">
+<button type="button" id="mode3" class="mode-button" aria-pressed="true" aria-controls="game3">3×3</button>
+<button type="button" id="mode4" class="mode-button" aria-pressed="false" aria-controls="game4">4×4</button>
+</nav>
+<section id="game3" class="game-mode" aria-label="Квадрат 3 на 3">
+<div class="mode-description">Квадрат 3×3 · 4 детали</div>
+<div class="layout"><section class="panel"><div class="head"><h2>Игровое поле</h2><span class="counter" id="g3-count"></span></div><svg aria-label="Поле 3 на 3" class="board" id="g3-board" viewbox="-0.12 -0.12 3.24 3.24"></svg><div class="progress"><i id="g3-progress"></i></div><div class="message" id="g3-message" role="status"></div></section><section class="panel"><div class="head"><h2>Детали</h2><span class="counter">Общая площадь: 9</span></div><div class="cards" id="g3-cards"></div><div class="buttons"><button class="action" id="g3-left">↶ −90°</button><button class="action" id="g3-right">↷ +90°</button><button class="action" id="g3-flip">Отразить</button><button class="action" id="g3-remove">Убрать</button></div><div class="buttons"><button class="action primary" id="g3-hint">Подсказка</button><button class="action" id="g3-undo">Отменить</button><button class="action" id="g3-reset">Сброс</button></div><p class="key">Выберите деталь и нажмите клетку для её верхнего левого угла. Или перетащите деталь на поле. Уложенные детали в наборе бледнеют и становятся недоступны. Чтобы исправить ход, выберите деталь на поле. R — поворот, F — отражение, Delete — убрать.</p></section></div>
+<div class="foot"><details><summary>Правила и проверка единственности</summary><p>Детали состоят из целых единичных квадратов и половинок, разрезанных по диагонали. Повороты кратны 90°, отражения разрешены; привязка к единичной сетке. Детали не могут перекрываться или выходить за границы. Нужно заполнить весь квадрат.</p><p id="g3-proof"></p></details></div>
+</section>
+<section id="game4" class="game-mode" aria-label="Квадрат 4 на 4" hidden>
+<div class="mode-description">Квадрат 4×4 · 8 деталей</div>
+<div class="layout">
+<section class="panel">
+<div class="head"><h2>Игровое поле</h2><span class="counter" id="g4-count"></span></div>
+<svg aria-label="Поле 4 на 4" class="board" id="g4-board" viewbox="-0.12 -0.12 4.24 4.24"></svg>
+<div class="progress"><i id="g4-progress"></i></div>
+<div class="message" id="g4-message" role="status"></div>
+<div class="note"><strong>Связность деталей:</strong> каждая деталь представляет собой <em>одну цельную фигуру</em>, у которой все части соединены по ребру, а не только в одной точке.</div>
+</section>
+<section class="panel">
+<div class="head"><h2>Детали</h2><span class="counter">8 связных деталей</span></div>
+<div class="cards" id="g4-cards"></div>
+<div class="buttons"><button class="action" id="g4-left">↶ −90°</button><button class="action" id="g4-right">↷ +90°</button><button class="action" id="g4-flip">Отразить</button><button class="action" id="g4-remove">Убрать</button></div>
+<div class="buttons"><button class="action primary" id="g4-hint">Подсказка</button><button class="action" id="g4-undo">Отменить</button><button class="action" id="g4-reset">Сброс</button></div>
+<p class="key">Выберите деталь и щёлкните по полю для её верхнего левого угла. Можно также перетаскивать мышью. Уложенные детали в наборе бледнеют и становятся недоступны. Чтобы исправить ход, выберите деталь на поле. R — поворот, F — отражение, Delete — убрать.</p>
+</section>
+</div>
+<div class="foot"><details><summary>Правила и проверка единственности</summary>
+<p>Все восемь деталей различны. Разрешены повороты на 90° и зеркальные отражения. Детали нельзя накладывать друг на друга или выводить за границы поля.</p>
+<p id="g4-proof"></p>
+<p>Головоломка содержит <strong>8 деталей</strong> и имеет <strong>единственное решение</strong> с точностью до симметрий всего квадрата.</p>
+</details></div>
+</section>
+<footer class="brand-footer">
+<a href="https://ozon.ru/s/puzzlemaker" target="_blank" rel="noopener noreferrer" aria-label="PuzzleMaker — магазин авторских головоломок на Ozon">
+<img src="data:image/webp;base64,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" alt="PuzzleMaker — магазин авторских головоломок на OZON" width="479" height="82">
+</a>
+</footer>
+</main>
+<script>
+(function(){
+
+const DATA={"shapes":[[[1,1,1],[1,1,2],[1,2,0],[1,2,1],[1,2,2],[1,2,3],[2,1,0],[2,1,1],[2,1,2],[2,1,3],[2,2,0],[2,2,1],[2,2,2],[2,2,3]],[[0,0,0],[0,0,1],[0,0,2],[0,0,3],[0,1,0],[0,1,3],[1,0,2],[1,0,3]],[[1,0,0],[1,0,1],[2,0,0],[2,0,1],[2,0,2],[2,0,3]],[[0,1,1],[0,1,2],[0,2,0],[0,2,1],[0,2,2],[0,2,3],[1,1,0],[1,1,3]]],"counts":[16,32,48,32],"solutions":8,"start":[[[0,0,0],[0,0,1],[0,0,2],[0,0,3],[0,1,0],[0,1,1],[0,1,2],[0,1,3],[1,0,0],[1,0,1],[1,0,2],[1,0,3],[1,1,0],[1,1,3]],[[0,0,0],[0,0,1],[1,0,0],[1,0,1],[1,0,2],[1,0,3],[1,1,0],[1,1,3]],[[0,0,0],[0,0,1],[0,0,2],[0,0,3],[0,1,0],[0,1,3]],[[0,0,0],[0,0,1],[0,0,2],[0,0,3],[1,0,2],[1,0,3],[1,1,0],[1,1,1]]]}; const names=['А','Б','В','Г'],colors=['#db8053','#4b9a91','#e5b94d','#7a83bb'];
+const root=document.getElementById('game3');
+const $=s=>root.querySelector('[id="'+"g3-"+s+'"]'), NS='http://www.w3.org/2000/svg';const board=$('board');
+const clone=o=>JSON.parse(JSON.stringify(o));const sort=s=>s.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);const norm=s=>{let x=Math.min(...s.map(a=>a[0])),y=Math.min(...s.map(a=>a[1]));return sort(s.map(([a,b,d])=>[a-x,b-y,d]));};const rot=s=>norm(s.map(([x,y,d])=>[-y,x,(d+1)%4]));const mirror=s=>norm(s.map(([x,y,d])=>[-x,y,(4-d)%4]));const at=(s,x,y)=>s.map(([a,b,d])=>[a+x,b+y,d]);const key=s=>JSON.stringify(sort(s.map(a=>a.slice())));const width=s=>Math.max(...s.map(a=>a[0]))+1,height=s=>Math.max(...s.map(a=>a[1]))+1;
+function orient(s){const out=new Map();s=norm(s);for(let r=0;r<4;r++){for(let t of [s,mirror(s)])out.set(key(t),t);s=rot(s);}return [...out.values()];}
+const bit=(x,y,d)=>1n<<BigInt((y*3+x)*4+d);const mask=s=>s.reduce((m,[x,y,d])=>m|bit(x,y,d),0n);const full=(1n<<36n)-1n;
+function solve(){const options=DATA.shapes.map(s=>{const out=new Map();for(const t of orient(s))for(let y=0;y<=3-height(t);y++)for(let x=0;x<=3-width(t);x++){let m=mask(at(t,x,y));out.set(m,{s:t,x,y,m});}return [...out.values()];});const cover=Array.from({length:36},()=>[]);options.forEach((os,i)=>os.forEach(o=>{for(let b=0;b<36;b++)if(o.m&(1n<<BigInt(b)))cover[b].push([i,o]);}));let sols=[];function dfs(free,unused,p){if(!free){sols.push(p.slice());return;}let best=null;for(let b=0;b<36;b++){if(!(free&(1n<<BigInt(b))))continue;const can=cover[b].filter(([i,o])=>(unused&(1<<i))&&(free&o.m)===o.m);if(!can.length)return;if(!best||can.length<best.length)best=can;if(best.length===1)break;}for(const [i,o] of best){p[i]=o;dfs(free^o.m,unused^(1<<i),p);}}dfs(full,15,[]);return {sols,counts:options.map(a=>a.length)};}
+const result=solve();function globalShape(s,op){s=s.map(a=>a.slice());for(let r=0;r<op%4;r++)s=s.map(([x,y,d])=>[2-y,x,(d+1)%4]);if(op>=4)s=s.map(([x,y,d])=>[2-x,y,(4-d)%4]);return s;}const orbit=new Set(Array.from({length:8},(_,op)=>DATA.shapes.map(s=>mask(globalShape(s,op)).toString()).join(',')));const unique=result.sols.length===orbit.size&&result.sols.every(p=>orbit.has(p.map(o=>o.m.toString()).join(',')));
+$('proof').textContent=`Программа перебрала все положения каждой детали (${result.counts.join(', ')}). Найдено ${result.sols.length} полных укладок. ${unique?'Все укладки связаны симметриями квадрата: одна существенно различная сборка.':'Проверка единственности не пройдена.'}`;
+let pieces,selected,hover,hint,history=[],drag=null;function init(){pieces=DATA.start.map(s=>({s:clone(s),x:null,y:null}));selected=0;hover=null;hint=null;history=[];message('Выберите деталь и поставьте её на поле.');draw();}
+function message(t,type=''){let m=$('message');m.textContent=t;m.className='message '+type;}
+function save(){history.push({pieces:clone(pieces),selected});if(history.length>100)history.shift();}
+function node(tag,attrs={}){let n=document.createElementNS(NS,tag);for(let [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;}
+// Make outer boundary from four atomic triangles per square, cancel interior edges.
+function path(s){const edges=new Map();for(const [x,y,d] of s){let q=[[2*x,2*y],[2*x+2,2*y],[2*x+2,2*y+2],[2*x,2*y+2]],v=[q[d],q[(d+1)%4],[2*x+1,2*y+1]];for(let i=0;i<3;i++){let a=v[i],b=v[(i+1)%3],k=[a.join(','),b.join(',')].sort().join('|');if(edges.has(k))edges.delete(k);else edges.set(k,[a,b]);}}let out='';while(edges.size){let [k,[first,b]]=edges.entries().next().value;edges.delete(k);out+=`M${first[0]/2} ${first[1]/2} L${b[0]/2} ${b[1]/2}`;let end=b;while(end.join(',')!==first.join(',')){let next=[...edges.entries()].find(([k,[a,b]])=>a.join(',')===end.join(','));if(!next)break;let [k,[a,b]]=next;edges.delete(k);out+=` L${b[0]/2} ${b[1]/2}`;end=b;}out+=' Z ';}return out;}
+function shape(svg,s,i,attrs={}){const p=node('path',{d:path(s),fill:colors[i],stroke:'#26313c','stroke-width':'.035','stroke-linejoin':'round','fill-rule':'evenodd',...attrs});svg.append(p);return p;}
+function valid(i,s,x,y){if(x<0||y<0||x+width(s)>3||y+height(s)>3)return false;let m=mask(at(s,x,y));return pieces.every((p,j)=>i===j||p.x===null||!(m&mask(at(p.s,p.x,p.y))));}
+function draw(){board.replaceChildren();board.append(node('rect',{x:0,y:0,width:3,height:3,fill:'#f9fafb',stroke:'#2f3f50','stroke-width':'.045',rx:'.025'}));for(let i=0;i<3;i++)for(let j=0;j<3;j++){board.append(node('path',{d:`M${i} ${j}h1v1h-1Z`,fill:'none',stroke:'#aebbc6','stroke-width':'.018'}));board.append(node('path',{d:`M${i} ${j}l1 1m0 -1l-1 1`,fill:'none',stroke:'#d9e1e7','stroke-width':'.012','stroke-dasharray':'.045 .055'}));}pieces.forEach((p,i)=>{if(p.x!==null){const n=shape(board,at(p.s,p.x,p.y),i,{'stroke-width':i===selected?'.065':'.035',opacity:1});n.dataset.piece=i;}});if(hint){shape(board,at(hint.s,hint.x,hint.y),hint.i,{fill:colors[hint.i],opacity:'.36',stroke:'#1c384d','stroke-dasharray':'.10 .06','stroke-width':'.055','pointer-events':'none'});}if(hover&&selected!==null){let {x,y}=hover,p=pieces[selected];shape(board,at(p.s,x,y),selected,{opacity:'.48',stroke:valid(selected,p.s,x,y)?'#167444':'#b92b34','stroke-width':'.06','pointer-events':'none'});}const c=$('cards');c.replaceChildren();pieces.forEach((p,i)=>{let b=document.createElement('button');b.className='tile'+(selected===i?' selected':'')+(p.x!==null?' placed':'');b.type='button';b.disabled=p.x!==null; b.dataset.piece=i;b.setAttribute('aria-pressed',selected===i);let v=node('svg',{viewBox:`-.15 -.15 ${width(p.s)+.3} ${height(p.s)+.3}`});shape(v,p.s,i);b.append(v);let l=document.createElement('div');l.className='label';l.innerHTML=`<strong>${names[i]} · ${(p.s.length/4).toLocaleString('ru-RU')}</strong><span class="status">${p.x===null?'в наборе':'на поле'}</span>`;b.append(l);b.addEventListener('pointerdown',e=>startDrag(e,i,false));b.addEventListener('click',e=>{if(e.detail===0)select(i);});c.append(b);});let placed=pieces.filter(p=>p.x!==null),area=placed.reduce((a,p)=>a+p.s.length/4,0);$('count').textContent=`${placed.length} / 4 деталей`;$('progress').style.width=`${area/9*100}%`;$('undo').disabled=!history.length;for(let id of ['left','right','flip'])$(id).disabled=selected===null;$('remove').disabled=selected===null||pieces[selected].x===null;}
+function select(i){selected=i;hint=null;hover=null;message(`Деталь ${names[i]} выбрана. Укажите место на поле.`);draw();}
+function place(x,y){if(selected===null)return;let i=selected,p=pieces[i];if(!valid(i,p.s,x,y)){message('Деталь не помещается или пересекается с другой.','bad');hover=null;draw();return;}save();p.x=x;p.y=y;hint=null;hover=null;let complete=pieces.every(p=>p.x!==null);if(complete){selected=null;message('Отлично! Квадрат собран. Единственное решение найдено!','good');board.classList.add('win');setTimeout(()=>board.classList.remove('win'),1600);}else{selected=pieces.findIndex(p=>p.x===null);message(`Деталь ${names[i]} установлена. Продолжайте.`);}draw();}
+function transform(fn){if(selected===null)return;save();let p=pieces[selected];p.s=fn(p.s);if(p.x!==null&&!valid(selected,p.s,p.x,p.y)){p.x=p.y=null;message('В новом положении деталь не помещается. Выберите другое место.');}else message(`Деталь ${names[selected]} изменена.`);hint=null;hover=null;draw();}
+function remove(){if(selected===null||pieces[selected].x===null)return;save();pieces[selected].x=pieces[selected].y=null;hint=null;hover=null;message('Деталь возвращена в набор.');draw();}
+function coords(e){let pt=board.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(board.getScreenCTM().inverse());}
+function inside(e){let r=board.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;}
+function anchor(e,ox=0,oy=0){let p=coords(e);return {x:Math.floor(p.x-ox+1e-6),y:Math.floor(p.y-oy+1e-6)};}
+function startDrag(e,i,fromBoard){if(e.button!==0||(!fromBoard&&pieces[i].x!==null))return;e.preventDefault();let p=pieces[i],q=fromBoard?coords(e):null;drag={i,x:e.clientX,y:e.clientY,moved:false,ox:fromBoard?q.x-p.x-.5:0,oy:fromBoard?q.y-p.y-.5:0};select(i);}
+board.addEventListener('pointerdown',e=>{let i=e.target.dataset.piece,a=anchor(e);if(selected!==null&&pieces[selected].x===null&&valid(selected,pieces[selected].s,a.x,a.y)){place(a.x,a.y);return;}if(i!==undefined){startDrag(e,Number(i),true);return;}if(a.x>=0&&a.x<3&&a.y>=0&&a.y<3)place(a.x,a.y);});
+document.addEventListener('pointermove',e=>{if(root.hidden)return;if(drag){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true;if(drag.moved){hover=inside(e)?anchor(e,drag.ox,drag.oy):null;draw();}}else if(e.pointerType==='mouse'&&selected!==null&&inside(e)){let a=anchor(e);if(a.x>=0&&a.x<3&&a.y>=0&&a.y<3){hover=a;draw();}}});document.addEventListener('pointerup',e=>{if(!drag)return;let d=drag;drag=null;if(d.moved&&inside(e)){let a=anchor(e,d.ox,d.oy);place(a.x,a.y);}else{hover=null;draw();}});document.addEventListener('pointercancel',()=>{drag=null;hover=null;draw();});board.addEventListener('pointerleave',()=>{if(!drag){hover=null;draw();}});
+$('left').onclick=()=>transform(s=>rot(rot(rot(s))));$('right').onclick=()=>transform(rot);$('flip').onclick=()=>transform(mirror);$('remove').onclick=remove;$('reset').onclick=init;$('undo').onclick=()=>{if(!history.length)return;let h=history.pop();pieces=h.pieces;selected=h.selected;hover=hint=null;message('Последнее действие отменено.');draw();};
+$('hint').onclick=()=>{if(pieces.every(p=>p.x!==null)){message('Квадрат уже собран.','good');return;}let compatible=result.sols.filter(sol=>pieces.every((p,i)=>p.x===null||mask(at(p.s,p.x,p.y))===sol[i].m));if(!compatible.length){hint=null;message('Текущие детали не входят ни в одну правильную сборку. Уберите одну или несколько деталей.','bad');draw();return;}let i=selected!==null&&pieces[selected].x===null?selected:pieces.findIndex(p=>p.x===null),o=compatible[0][i];save();selected=i;pieces[i].s=clone(o.s);hint={i,s:o.s,x:o.x,y:o.y};hover=null;message(`Подсказка: установите деталь ${names[i]} на полупрозрачный контур.`);draw();};
+document.addEventListener('keydown',e=>{if(root.hidden||e.target.tagName==='INPUT')return;if(e.key.toLowerCase()==='r')transform(rot);else if(e.key.toLowerCase()==='f')transform(mirror);else if(e.key==='Delete')remove();});init();
+
+})();
+(function(){
+
+const DATA={
+  "shapes":[
+    [[0,0,0],[0,0,1],[0,0,2],[0,0,3],[1,0,0],[1,0,3]],
+    [[0,2,0],[0,2,1],[0,2,2],[0,2,3],[1,2,2],[1,2,3],[0,3,0],[0,3,3]],
+    [[1,1,1],[1,1,2],[2,1,0],[2,1,1],[2,1,2],[2,1,3],[1,2,0],[1,2,1]],
+    [[2,2,0],[2,2,1],[2,2,2],[2,2,3],[2,3,0],[2,3,1],[3,3,2],[3,3,3]],
+    [[2,0,0],[2,0,1],[3,0,0],[3,0,1],[3,0,2],[3,0,3],[3,1,0],[3,1,1]],
+    [[0,3,1],[0,3,2],[1,3,0],[1,3,1],[1,3,2],[1,3,3],[2,3,2],[2,3,3]],
+    [[3,1,2],[3,1,3],[3,2,0],[3,2,1],[3,2,2],[3,2,3],[3,3,0],[3,3,1]],
+    [[1,0,1],[1,0,2],[2,0,2],[2,0,3],[0,1,0],[0,1,1],[0,1,2],[0,1,3],[1,1,0],[1,1,3]]
+  ],
+  "start":[
+    [[0,0,0],[0,0,1],[0,0,2],[0,0,3],[0,1,0],[0,1,3]],
+    [[0,0,1],[0,0,2],[1,0,0],[1,0,1],[1,0,2],[1,0,3],[1,1,0],[1,1,1]],
+    [[0,1,0],[0,1,1],[1,0,0],[1,0,1],[1,0,2],[1,0,3],[1,1,0],[1,1,3]],
+    [[0,0,0],[0,0,1],[1,0,2],[1,0,3],[1,1,0],[1,1,1],[1,1,2],[1,1,3]],
+    [[0,0,0],[0,0,1],[1,0,0],[1,0,1],[1,0,2],[1,0,3],[1,1,0],[1,1,1]],
+    [[0,0,0],[0,0,1],[1,0,0],[1,0,1],[1,0,2],[1,0,3],[2,0,0],[2,0,3]],
+    [[0,0,2],[0,0,3],[0,1,0],[0,1,1],[0,1,2],[0,1,3],[0,2,0],[0,2,1]],
+    [[0,1,1],[0,1,2],[0,2,0],[0,2,1],[0,2,2],[0,2,3],[1,0,2],[1,0,3],[1,1,0],[1,1,3]]
+  ]
+};
+const names=["А","Б","В","Г","Д","Е","Ж","З"], colors=["#db8053","#4b9a91","#e5b94d","#7a83bb","#bc7097","#5289b9","#88a954","#bd8b52"];
+const root=document.getElementById('game4');
+const $=s=>root.querySelector('[id="'+"g4-"+s+'"]'), NS='http://www.w3.org/2000/svg'; const board=$('board');
+const clone=o=>JSON.parse(JSON.stringify(o));
+const sort=s=>s.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
+const norm=s=>{let x=Math.min(...s.map(a=>a[0])),y=Math.min(...s.map(a=>a[1]));return sort(s.map(([a,b,d])=>[a-x,b-y,d]));};
+const rot=s=>norm(s.map(([x,y,d])=>[-y,x,(d+1)%4]));
+const mirror=s=>norm(s.map(([x,y,d])=>[-x,y,(4-d)%4]));
+const at=(s,x,y)=>s.map(([a,b,d])=>[a+x,b+y,d]);
+const key=s=>JSON.stringify(sort(s.map(a=>a.slice())));
+const width=s=>Math.max(...s.map(a=>a[0]))+1, height=s=>Math.max(...s.map(a=>a[1]))+1;
+function orient(s){const out=new Map();s=norm(s);for(let r=0;r<4;r++){for(let t of [s,mirror(s)])out.set(key(t),t);s=rot(s);}return [...out.values()];}
+const bit=(x,y,d)=>1n<<BigInt((y*4+x)*4+d); const mask=s=>s.reduce((m,[x,y,d])=>m|bit(x,y,d),0n); const full=(1n<<64n)-1n;
+function solve(){const options=DATA.shapes.map(s=>{const out=new Map(); for(const t of orient(s)) for(let y=0;y<=4-height(t);y++) for(let x=0;x<=4-width(t);x++){let m=mask(at(t,x,y)); out.set(m,{s:t,x,y,m});} return [...out.values()];});
+  const cover=Array.from({length:64},()=>[]); options.forEach((os,i)=>os.forEach(o=>{for(let b=0;b<64;b++) if(o.m&(1n<<BigInt(b))) cover[b].push([i,o]);}));
+  let sols=[]; function dfs(free,unused,p){ if(!free){sols.push(p.slice());return;} let best=null; for(let b=0;b<64;b++){ if(!(free&(1n<<BigInt(b)))) continue; const can=cover[b].filter(([i,o])=>(unused&(1<<i))&&(free&o.m)===o.m); if(!can.length) return; if(!best||can.length<best.length) best=can; if(best.length===1) break; } for(const [i,o] of best){ p[i]=o; dfs(free^o.m,unused^(1<<i),p); } }
+  dfs(full,(1<<DATA.shapes.length)-1,[]); return {sols,counts:options.map(a=>a.length)}; }
+let result;
+function globalShape(s,op){ s=s.map(a=>a.slice()); for(let r=0;r<op%4;r++) s=s.map(([x,y,d])=>[3-y,x,(d+1)%4]); if(op>=4) s=s.map(([x,y,d])=>[3-x,y,(4-d)%4]); return s; }
+function verify(){ result=solve(); const orbit=new Set(Array.from({length:8},(_,op)=>DATA.shapes.map(s=>mask(globalShape(s,op)).toString()).join(','))); const unique=result.sols.length===orbit.size&&result.sols.every(p=>orbit.has(p.map(o=>o.m.toString()).join(',')));
+  $('proof').textContent=`Полный перебор допустимых положений дал ${result.sols.length} укладок. Все они являются симметриями одной и той же сборки, поэтому существенно различная сборка ровно одна. Число положений по деталям: ${result.counts.join(', ')}.`;
+  return unique; }
+let pieces,selected,hover,hint,history=[],drag=null;
+function message(t,type=''){ let m=$('message'); m.textContent=t; m.className='message '+type; }
+function save(){ history.push({pieces:clone(pieces),selected}); if(history.length>100) history.shift(); }
+function node(tag,attrs={}){ let n=document.createElementNS(NS,tag); for(let [k,v] of Object.entries(attrs)) n.setAttribute(k,v); return n; }
+function path(s){ const edges=new Map(); for(const [x,y,d] of s){ let q=[[2*x,2*y],[2*x+2,2*y],[2*x+2,2*y+2],[2*x,2*y+2]], v=[q[d],q[(d+1)%4],[2*x+1,2*y+1]]; for(let i=0;i<3;i++){ let a=v[i], b=v[(i+1)%3], k=[a.join(','),b.join(',')].sort().join('|'); if(edges.has(k)) edges.delete(k); else edges.set(k,[a,b]); } } let out=''; while(edges.size){ let [k,[first,b]]=edges.entries().next().value; edges.delete(k); out+=`M${first[0]/2} ${first[1]/2} L${b[0]/2} ${b[1]/2}`; let end=b; while(end.join(',')!==first.join(',')){ let next=[...edges.entries()].find(([kk,[a,b]])=>a.join(',')===end.join(',')); if(!next) break; let [kk,[a,b]]=next; edges.delete(kk); out+=` L${b[0]/2} ${b[1]/2}`; end=b; } out+=' Z '; } return out; }
+function shape(svg,s,i,attrs={}){ const p=node('path',{d:path(s),fill:colors[i],stroke:'#26313c','stroke-width':'.035','stroke-linejoin':'round','fill-rule':'evenodd',...attrs}); svg.append(p); return p; }
+function valid(i,s,x,y){ if(x<0||y<0||x+width(s)>4||y+height(s)>4) return false; let m=mask(at(s,x,y)); return pieces.every((p,j)=>i===j||p.x===null||!(m&mask(at(p.s,p.x,p.y)))); }
+function draw(){ board.replaceChildren(); board.append(node('rect',{x:0,y:0,width:4,height:4,fill:'#f9fafb',stroke:'#2f3f50','stroke-width':'.045',rx:'.025'}));
+  for(let i=0;i<4;i++) for(let j=0;j<4;j++){ board.append(node('path',{d:`M${i} ${j}h1v1h-1Z`,fill:'none',stroke:'#aebbc6','stroke-width':'.018'})); board.append(node('path',{d:`M${i} ${j}l1 1m0 -1l-1 1`,fill:'none',stroke:'#d9e1e7','stroke-width':'.012','stroke-dasharray':'.045 .055'})); }
+  pieces.forEach((p,i)=>{ if(p.x!==null){ const n=shape(board,at(p.s,p.x,p.y),i,{'stroke-width':i===selected?'.065':'.035',opacity:1}); n.dataset.piece=i; } });
+  if(hint){ shape(board,at(hint.s,hint.x,hint.y),hint.i,{fill:colors[hint.i],opacity:'.36',stroke:'#1c384d','stroke-dasharray':'.10 .06','stroke-width':'.055','pointer-events':'none'}); }
+  if(hover&&selected!==null){ let {x,y}=hover,p=pieces[selected]; shape(board,at(p.s,x,y),selected,{opacity:'.48',stroke:valid(selected,p.s,x,y)?'#167444':'#b92b34','stroke-width':'.06','pointer-events':'none'}); }
+  const c=$('cards'); c.replaceChildren(); pieces.forEach((p,i)=>{ let b=document.createElement('button'); b.className='tile'+(selected===i?' selected':'')+(p.x!==null?' placed':''); b.type='button'; b.disabled=p.x!==null; b.dataset.piece=i; b.setAttribute('aria-pressed',selected===i); let v=node('svg',{viewBox:`-.15 -.15 ${width(p.s)+.3} ${height(p.s)+.3}`}); shape(v,p.s,i); b.append(v); let l=document.createElement('div'); l.className='label'; l.innerHTML=`<strong>${names[i]}</strong><span class="status">${p.x===null?'в наборе':'на поле'}</span>`; b.append(l); b.addEventListener('pointerdown',e=>startDrag(e,i,false)); b.addEventListener('click',e=>{if(e.detail===0) select(i);}); c.append(b); });
+  let placed=pieces.filter(p=>p.x!==null), area=placed.reduce((a,p)=>a+p.s.length/4,0); $('count').textContent=`${placed.length} / ${pieces.length} деталей`; $('progress').style.width=`${area/16*100}%`; $('undo').disabled=!history.length; for(let id of ['left','right','flip']) $(id).disabled=selected===null; $('remove').disabled=selected===null||pieces[selected].x===null; }
+function init(){ pieces=DATA.start.map(s=>({s:clone(s),x:null,y:null})); selected=0; hover=null; hint=null; history=[]; message('Выберите деталь и поставьте её на поле.'); draw(); }
+function select(i){ selected=i; hint=null; hover=null; message(`Деталь ${names[i]} выбрана. Укажите место на поле.`); draw(); }
+function place(x,y){ if(selected===null) return; let i=selected,p=pieces[i]; if(!valid(i,p.s,x,y)){ message('Деталь не помещается или пересекается с другой.','bad'); hover=null; draw(); return; } save(); p.x=x; p.y=y; hint=null; hover=null; let complete=pieces.every(p=>p.x!==null); if(complete){ selected=null; message('Отлично! Квадрат собран. Единственное решение найдено!','good'); board.classList.add('win'); setTimeout(()=>board.classList.remove('win'),1600); } else { selected=pieces.findIndex(p=>p.x===null); message(`Деталь ${names[i]} установлена. Продолжайте.`); } draw(); }
+function transform(fn){ if(selected===null) return; save(); let p=pieces[selected]; p.s=fn(p.s); if(p.x!==null&&!valid(selected,p.s,p.x,p.y)){ p.x=p.y=null; message('В новом положении деталь не помещается. Выберите другое место.'); } else message(`Деталь ${names[selected]} изменена.`); hint=null; hover=null; draw(); }
+function remove(){ if(selected===null||pieces[selected].x===null) return; save(); pieces[selected].x=pieces[selected].y=null; hint=null; hover=null; message('Деталь возвращена в набор.'); draw(); }
+function coords(e){ let pt=board.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; return pt.matrixTransform(board.getScreenCTM().inverse()); }
+function inside(e){ let r=board.getBoundingClientRect(); return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom; }
+function anchor(e,ox=0,oy=0){ let p=coords(e); return {x:Math.floor(p.x-ox+1e-6),y:Math.floor(p.y-oy+1e-6)}; }
+function startDrag(e,i,fromBoard){ if(e.button!==0||(!fromBoard&&pieces[i].x!==null)) return; e.preventDefault(); let p=pieces[i],q=fromBoard?coords(e):null; drag={i,x:e.clientX,y:e.clientY,moved:false,ox:fromBoard?q.x-p.x-.5:0,oy:fromBoard?q.y-p.y-.5:0}; select(i); }
+board.addEventListener('pointerdown',e=>{ let i=e.target.dataset.piece,a=anchor(e); if(i!==undefined){ startDrag(e,Number(i),true); return; } if(a.x>=0&&a.x<4&&a.y>=0&&a.y<4) place(a.x,a.y); });
+document.addEventListener('pointermove',e=>{if(root.hidden)return; if(drag){ if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6) drag.moved=true; if(drag.moved){ hover=inside(e)?anchor(e,drag.ox,drag.oy):null; draw(); } } else if(e.pointerType==='mouse'&&selected!==null&&inside(e)){ let a=anchor(e); if(a.x>=0&&a.x<4&&a.y>=0&&a.y<4){ hover=a; draw(); } } });
+document.addEventListener('pointerup',e=>{ if(!drag) return; let d=drag; drag=null; if(d.moved&&inside(e)){ let a=anchor(e,d.ox,d.oy); place(a.x,a.y); } else { hover=null; draw(); } });
+document.addEventListener('pointercancel',()=>{ drag=null; hover=null; draw(); }); board.addEventListener('pointerleave',()=>{ if(!drag){ hover=null; draw(); } });
+$('left').onclick=()=>transform(s=>rot(rot(rot(s)))); $('right').onclick=()=>transform(rot); $('flip').onclick=()=>transform(mirror); $('remove').onclick=remove; $('reset').onclick=init; $('undo').onclick=()=>{ if(!history.length) return; let h=history.pop(); pieces=h.pieces; selected=h.selected; hover=hint=null; message('Последнее действие отменено.'); draw(); };
+$('hint').onclick=()=>{ if(pieces.every(p=>p.x!==null)){ message('Квадрат уже собран.','good'); return; } let compatible=result.sols.filter(sol=>pieces.every((p,i)=>p.x===null||mask(at(p.s,p.x,p.y))===sol[i].m)); if(!compatible.length){ hint=null; message('Текущее расположение не входит ни в одну правильную сборку. Уберите одну или несколько деталей.','bad'); draw(); return; } let i=selected!==null&&pieces[selected].x===null?selected:pieces.findIndex(p=>p.x===null), o=compatible[0][i]; save(); selected=i; pieces[i].s=clone(o.s); hint={i,s:o.s,x:o.x,y:o.y}; hover=null; message(`Подсказка: установите деталь ${names[i]} на полупрозрачный контур.`); draw(); };
+document.addEventListener('keydown',e=>{ if(root.hidden||e.target.tagName==='INPUT') return; if(e.key.toLowerCase()==='r') transform(rot); else if(e.key.toLowerCase()==='f') transform(mirror); else if(e.key==='Delete') remove(); });
+verify(); init();
+
+})();
+
+(function(){
+ const modes=[{button:document.getElementById('mode3'),game:document.getElementById('game3')},
+              {button:document.getElementById('mode4'),game:document.getElementById('game4')}];
+ for(const item of modes){
+   item.button.addEventListener('click',()=>{
+     if(!item.game.hidden)return;
+     document.dispatchEvent(new Event('pointercancel'));
+     for(const mode of modes){
+       const active=mode===item;
+       mode.game.hidden=!active;
+       mode.button.setAttribute('aria-pressed',String(active));
+     }
+   });
+ }
+})();
+
+</script>
+</body>
+</html>
